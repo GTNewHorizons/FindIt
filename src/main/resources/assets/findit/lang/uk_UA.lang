@@ -1,0 +1,5 @@
+nei.options.keys.gui.findit=Клавіші Find-It
+nei.options.keys.gui.findit.find_block=Пошук блока поблизу
+nei.options.keys.gui.findit.find_item=Пошук предмета в інвентарях поблизу
+findit.search.too_short=Для пошуку введіть щонайменше %s символи
+findit.search.too_broad=Забагато збігів, уточніть запит

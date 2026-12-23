@@ -1,5 +1,7 @@
 package com.gtnh.findit.service.itemfinder;
 
+import java.util.Set;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -25,27 +27,39 @@ public class FindItemRequest implements IMessage {
 
     private ItemStack targetStack;
     private FluidStack targetFluidStack;
+    private SearchCriteria criteria;
     private boolean highlightingEmptyItemStacks;
     private boolean searchInGTPipes;
     private boolean searchConduits;
 
     public FindItemRequest(ItemStack targetStack) {
+        this(SearchCriteria.aspectsOf(targetStack));
         this.targetStack = targetStack;
         this.targetFluidStack = StackInfo.getFluid(targetStack);
-        this.highlightingEmptyItemStacks = FindItConfig.ITEM_HIGHLIGHTING_EMPTY_ITEMSTACKS;
-        this.searchInGTPipes = FindItConfig.SEARCH_IN_GT_PIPES;
-        this.searchConduits = FindItConfig.SEARCH_IN_ENDERIO_CONDUITS;
+    }
+
+    public FindItemRequest(SearchCriteria criteria) {
+        this.criteria = criteria;
+        readConfig();
     }
 
     public FindItemRequest() {}
 
+    // Fields added after the original ones go last, so that clients and servers of older versions can still talk to us.
     @Override
     public void fromBytes(ByteBuf buf) {
         this.targetStack = ProtoUtils.readItemStack(buf);
         this.targetFluidStack = StackInfo.getFluid(targetStack);
-        this.highlightingEmptyItemStacks = buf.readBoolean();
-        this.searchInGTPipes = buf.readBoolean();
-        this.searchConduits = buf.readBoolean();
+
+        if (buf.isReadable()) {
+            this.highlightingEmptyItemStacks = buf.readBoolean();
+            this.searchInGTPipes = buf.readBoolean();
+            this.searchConduits = buf.readBoolean();
+        } else {
+            readConfig();
+        }
+
+        this.criteria = buf.isReadable() ? SearchCriteria.read(buf) : SearchCriteria.aspectsOf(targetStack);
     }
 
     @Override
@@ -54,6 +68,35 @@ public class FindItemRequest implements IMessage {
         buf.writeBoolean(this.highlightingEmptyItemStacks);
         buf.writeBoolean(this.searchInGTPipes);
         buf.writeBoolean(this.searchConduits);
+        this.criteria.write(buf);
+    }
+
+    private void readConfig() {
+        this.highlightingEmptyItemStacks = FindItConfig.ITEM_HIGHLIGHTING_EMPTY_ITEMSTACKS;
+        this.searchInGTPipes = FindItConfig.SEARCH_IN_GT_PIPES;
+        this.searchConduits = FindItConfig.SEARCH_IN_ENDERIO_CONDUITS;
+    }
+
+    public boolean isExactStackSearch() {
+        return this.targetStack != null && getAspects().isEmpty();
+    }
+
+    public boolean isEmpty() {
+        return this.targetStack == null && this.criteria.isEmpty();
+    }
+
+    public Set<String> getAspects() {
+        return this.criteria.getAspects();
+    }
+
+    public boolean matchesScannedAspects(EntityPlayer player, ItemStack stack) {
+        return this.criteria.matchesScannedAspects(player, stack);
+    }
+
+    public boolean matchesItem(ItemStack stack) {
+        if (this.targetStack != null && StackInfo.equalItemAndNBT(this.targetStack, stack, true)) return true;
+
+        return this.criteria.matchesItem(stack);
     }
 
     public ItemStack getStackToFind() {
@@ -63,6 +106,8 @@ public class FindItemRequest implements IMessage {
     public boolean isFluidSatisfies(FluidStack fluid) {
         if (fluid == null || !this.highlightingEmptyItemStacks && fluid.amount == 0) return false;
         if (fluid.getFluid() == FluidRegistry.WATER && fluid.amount == 0) return false;
+
+        if (this.criteria.matchesFluid(fluid.getFluid())) return true;
 
         return this.targetFluidStack != null && this.targetFluidStack.isFluidEqual(fluid);
     }
@@ -103,7 +148,7 @@ public class FindItemRequest implements IMessage {
 
         @Override
         public BlockFoundResponse onMessage(FindItemRequest message, MessageContext ctx) {
-            if (message.targetStack != null) {
+            if (!message.isEmpty()) {
                 FindIt.getItemFindService().handleRequest(ctx.getServerHandler().playerEntity, message);
             }
             return null;

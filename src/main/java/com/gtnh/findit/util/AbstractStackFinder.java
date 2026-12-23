@@ -23,16 +23,25 @@ public abstract class AbstractStackFinder implements IContainerInputHandler {
 
     @Override
     public boolean lastKeyTyped(GuiContainer guiContainer, char c, int i) {
-        if (!NEIClientConfig.isKeyHashDown(getKeyBindId())) {
+        if (!isKeyPressed()) {
             return false;
         }
 
         ItemStack stack = GuiContainerManager.getStackMouseOver(guiContainer);
-        if (stack == null || stack.getItem() == null) {
-            return false;
+        if (stack != null && stack.getItem() != null) {
+            return findStack(stack);
         }
 
-        return findStack(stack);
+        String text = SearchLine.read();
+        return !text.isEmpty() && findText(text);
+    }
+
+    protected boolean findText(String text) {
+        return false;
+    }
+
+    protected boolean isKeyPressed() {
+        return NEIClientConfig.isKeyHashDown(getKeyBindId());
     }
 
     @Override

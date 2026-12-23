@@ -25,7 +25,10 @@ import com.gtnh.findit.FindItNetwork;
 import com.gtnh.findit.fx.EntityHighlighter;
 import com.gtnh.findit.fx.SlotHighlighter;
 import com.gtnh.findit.util.AbstractStackFinder;
+import com.gtnh.findit.util.SearchLine;
 
+import codechicken.nei.KeyManager;
+import codechicken.nei.NEIClientUtils;
 import codechicken.nei.api.API;
 import codechicken.nei.event.NEIConfigsLoadedEvent;
 import codechicken.nei.guihook.GuiContainerManager;
@@ -59,10 +62,10 @@ public class ClientItemFindService extends ItemFindService {
 
     public void handleResponse(EntityClientPlayerMP player, ItemFoundResponse response) {
         this.slotHighlighter.clear();
-        this.foundItem = response.getFoundStack() != null ? new FindItemRequest(response.getFoundStack()) : null;
+        this.foundItem = response.getRequest();
         this.expirationTime = System.currentTimeMillis() + FindItConfig.ITEM_HIGHLIGHTING_DURATION * 1000L;
 
-        if (foundItem == null || !FindItConfig.SEARCH_ITEMS_ON_GROUND) {
+        if (!FindItConfig.SEARCH_ITEMS_ON_GROUND) {
             return;
         }
 
@@ -121,8 +124,11 @@ public class ClientItemFindService extends ItemFindService {
             EntityPlayer player = mc.thePlayer;
 
             for (Slot slot : slots) {
-                if (!(slot.inventory instanceof InventoryPlayer)
-                        && foundItem.isStackSatisfies(player, slot.getStack())) {
+                if (foundItem.isExactStackSearch() && slot.inventory instanceof InventoryPlayer) {
+                    continue;
+                }
+
+                if (foundItem.isStackSatisfies(player, slot.getStack())) {
                     highlightedSlots.add(slot);
 
                     if (highlightedSlots.size() > 256) {
@@ -159,8 +165,28 @@ public class ClientItemFindService extends ItemFindService {
         }
 
         @Override
+        protected boolean isKeyPressed() {
+            return super.isKeyPressed() || isShiftVariant();
+        }
+
+        private boolean isShiftVariant() {
+            return KeyManager.isHashDown(getKeyBindId(), NEIClientUtils.SHIFT_HASH);
+        }
+
+        @Override
         protected boolean findStack(ItemStack stack) {
-            FindItNetwork.CHANNEL.sendToServer(new FindItemRequest(stack));
+            var request = isShiftVariant() ? new FindItemRequest(SearchCriteria.variantsOf(stack))
+                    : new FindItemRequest(stack);
+            FindItNetwork.CHANNEL.sendToServer(request);
+            return true;
+        }
+
+        @Override
+        protected boolean findText(String text) {
+            var criteria = SearchLine.itemCriteria(text);
+            if (criteria != null) {
+                FindItNetwork.CHANNEL.sendToServer(new FindItemRequest(criteria));
+            }
             return true;
         }
     }

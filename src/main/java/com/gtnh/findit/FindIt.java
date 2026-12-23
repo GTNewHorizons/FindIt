@@ -46,6 +46,7 @@ public class FindIt {
     private boolean isEnderIOLoaded;
     private boolean isExtraUtilitiesLoaded;
     private boolean isGregTechLoaded;
+    private boolean isThaumcraftLoaded;
 
     private SearchCooldownService cooldownService;
     private BlockFindService blockFindService;
@@ -58,6 +59,7 @@ public class FindIt {
         this.isExtraUtilitiesLoaded = Loader.isModLoaded("ExtraUtilities");
         this.isGregTechLoaded = Loader.isModLoaded("gregtech") && !Loader.isModLoaded("gregapi");
         this.isEnderIOLoaded = Loader.isModLoaded("EnderIO");
+        this.isThaumcraftLoaded = Loader.isModLoaded("Thaumcraft");
         this.cooldownService = new SearchCooldownService();
         try {
             ConfigurationManager.registerConfig(FindItConfig.class);
@@ -93,7 +95,7 @@ public class FindIt {
             this.pluginsList.add(new BackpackProvider());
         }
 
-        if (Loader.isModLoaded("Thaumcraft")) {
+        if (this.isThaumcraftLoaded) {
             this.pluginsList.add(new ThaumcraftProvider());
         }
 
@@ -123,6 +125,10 @@ public class FindIt {
 
     public static boolean isGregTechLoaded() {
         return INSTANCE.isGregTechLoaded;
+    }
+
+    public static boolean isThaumcraftLoaded() {
+        return INSTANCE.isThaumcraftLoaded;
     }
 
     public static boolean isEnderIOLoaded() {

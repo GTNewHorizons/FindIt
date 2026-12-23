@@ -56,7 +56,7 @@ public class MinecraftProvider implements IStackFilterProvider {
             filter.add(new FluidStackFilter(fluid));
         }
 
-        filter.add(request -> StackInfo.equalItemAndNBT(request.getStackToFind(), stack, true));
+        filter.add(request -> request.matchesItem(stack));
 
         return filter.isEmpty() ? null : filter;
     }
