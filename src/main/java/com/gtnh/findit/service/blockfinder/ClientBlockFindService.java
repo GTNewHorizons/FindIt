@@ -2,6 +2,8 @@ package com.gtnh.findit.service.blockfinder;
 
 import static com.gtnh.findit.util.ClientFinderHelperUtils.lookAtTarget;
 
+import java.util.Collections;
+
 import net.minecraft.block.Block;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.init.Blocks;
@@ -17,6 +19,7 @@ import com.gtnh.findit.FindItNetwork;
 import com.gtnh.findit.fx.BlockHighlighter;
 import com.gtnh.findit.fx.ParticlePosition;
 import com.gtnh.findit.util.AbstractStackFinder;
+import com.gtnh.findit.util.SearchLine;
 
 import codechicken.nei.api.API;
 import codechicken.nei.guihook.GuiContainerManager;
@@ -78,6 +81,19 @@ public class ClientBlockFindService extends BlockFindService {
             }
 
             FindItNetwork.CHANNEL.sendToServer(new FindBlockRequest(block, stack.getItemDamage()));
+            return true;
+        }
+
+        @Override
+        protected boolean findText(String text) {
+            if (SearchLine.isTooShort(text)) {
+                return true;
+            }
+
+            var items = SearchLine.shownItems();
+            if (!SearchLine.isTooBroad(items, Collections.emptySet())) {
+                FindItNetwork.CHANNEL.sendToServer(new FindBlockRequest(items));
+            }
             return true;
         }
     }

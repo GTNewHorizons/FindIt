@@ -32,7 +32,7 @@ public class BlockFindService {
             try {
                 Block tileBlock = tileEntity.getBlockType();
 
-                if (!request.getBlockToFind().equals(tileBlock)) {
+                if (!request.mayMatch(tileBlock)) {
                     continue;
                 }
 
@@ -42,7 +42,7 @@ public class BlockFindService {
                         tileEntity.yCoord,
                         tileEntity.zCoord);
 
-                if (request.getMetaToFind() == tileMeta) {
+                if (request.matches(tileBlock, tileMeta)) {
                     positions.add(new ChunkPosition(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord));
                     if (positions.size() == FindItConfig.MAX_RESPONSE_SIZE) {
                         break;

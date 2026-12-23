@@ -1,6 +1,7 @@
 package com.gtnh.findit.util;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -16,7 +17,11 @@ public class WorldUtils {
         int x = (int) Math.floor(entity.posX);
         int y = (int) entity.posY;
         int z = (int) Math.floor(entity.posZ);
-        return getTileEntitiesInRegion(entity.worldObj, x - r, y - r, z - r, x + r + 1, y + r + 1, z + r + 1);
+        var tiles = getTileEntitiesInRegion(entity.worldObj, x - r, y - r, z - r, x + r + 1, y + r + 1, z + r + 1);
+        tiles.sort(
+                Comparator.comparingDouble(
+                        tile -> entity.getDistanceSq(tile.xCoord + 0.5, tile.yCoord + 0.5, tile.zCoord + 0.5)));
+        return tiles;
     }
 
     /**
