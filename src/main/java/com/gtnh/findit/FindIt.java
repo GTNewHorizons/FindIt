@@ -12,6 +12,7 @@ import com.gtnh.findit.handler.DraconicEvolutionProvider;
 import com.gtnh.findit.handler.ForestryStackFilterProvider;
 import com.gtnh.findit.handler.GregTechCoverChestProvider;
 import com.gtnh.findit.handler.GregTechCoverProvider;
+import com.gtnh.findit.handler.GregTechDataStickProvider;
 import com.gtnh.findit.handler.MinecraftProvider;
 import com.gtnh.findit.handler.ProjectRedExplorationProvider;
 import com.gtnh.findit.handler.ThaumcraftProvider;
@@ -100,6 +101,7 @@ public class FindIt {
         if (this.isGregTechLoaded) {
             this.pluginsList.add(new GregTechCoverProvider());
             this.pluginsList.add(new GregTechCoverChestProvider());
+            this.pluginsList.add(new GregTechDataStickProvider());
         }
 
         this.pluginsList.add(new MinecraftProvider());
